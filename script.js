@@ -293,3 +293,114 @@ document.getElementById("clear-day-btn").onclick = () => {
 datePicker.onchange = renderLog;
 renderPlan();
 renderLog();
+const FOOD_DB = {
+  "cơm trắng": { unit: "g", base: 100, cal: 130, pro: 2.7, carb: 28, fat: 0.3 },
+  "ức gà luộc": { unit: "g", base: 100, cal: 165, pro: 31, carb: 0, fat: 3.6 },
+  "thịt bò nạc": { unit: "g", base: 100, cal: 217, pro: 26, carb: 0, fat: 12 },
+  "trứng gà": { unit: "quả", base: 1, cal: 72, pro: 6.3, carb: 0.4, fat: 4.8 },
+  "chuối": { unit: "quả", base: 1, cal: 105, pro: 1.3, carb: 27, fat: 0.4 },
+  "yến mạch": { unit: "g", base: 100, cal: 389, pro: 16.9, carb: 66.3, fat: 6.9 },
+  "sữa tươi không đường": { unit: "ml", base: 100, cal: 62, pro: 3.2, carb: 4.8, fat: 3.3 },
+  "phở bò": { unit: "tô", base: 1, cal: 450, pro: 25, carb: 55, fat: 12 }
+};
+
+const presetList = document.getElementById("food-presets");
+if (presetList) {
+  Object.keys(FOOD_DB).forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    presetList.appendChild(opt);
+  });
+}
+
+function matchFoodPreset(rawName) {
+  const q = rawName.trim().toLowerCase();
+  if (!q) return null;
+  if (FOOD_DB[q]) return FOOD_DB[q];
+  const found = Object.keys(FOOD_DB).find(k => q.includes(k));
+  return found ? FOOD_DB[found] : null;
+}
+
+function applyManualAutoCalc() {
+  const name = document.getElementById("manual-name").value;
+  const qtyInput = Number(document.getElementById("manual-grams").value);
+  const calEl = document.getElementById("manual-cal");
+  const proEl = document.getElementById("manual-pro");
+  const carbEl = document.getElementById("manual-carb");
+  const fatEl = document.getElementById("manual-fat");
+  const hintEl = document.getElementById("manual-hint");
+
+  const preset = matchFoodPreset(name);
+  if (preset) {
+    const qty = qtyInput > 0 ? qtyInput : (preset.unit === "g" || preset.unit === "ml" ? 100 : 1);
+    const ratio = qty / preset.base;
+    proEl.value = (preset.pro * ratio).toFixed(1).replace(/\.0$/, "");
+    carbEl.value = (preset.carb * ratio).toFixed(1).replace(/\.0$/, "");
+    fatEl.value = (preset.fat * ratio).toFixed(1).replace(/\.0$/, "");
+    calEl.value = Math.round(preset.cal * ratio);
+    hintEl.textContent = `Đã tính theo mẫu "${name}" (${qty} ${preset.unit}) — có thể sửa lại trước khi thêm.`;
+    return;
+  }
+
+  const p = Number(proEl.value) || 0;
+  const c = Number(carbEl.value) || 0;
+  const f = Number(fatEl.value) || 0;
+  if (p || c || f) {
+    calEl.value = Math.round(p * 4 + c * 4 + f * 9);
+    hintEl.textContent = "Đã tự tính Kcal từ Protein/Carb/Fat (4-4-9).";
+  }
+}
+
+document.getElementById("auto-calc-btn").onclick = applyManualAutoCalc;
+["manual-pro", "manual-carb", "manual-fat"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => {
+    const calEl = document.getElementById("manual-cal");
+    if (calEl.dataset.manualEdited === "1") return;
+    const p = Number(document.getElementById("manual-pro").value) || 0;
+    const c = Number(document.getElementById("manual-carb").value) || 0;
+    const f = Number(document.getElementById("manual-fat").value) || 0;
+    calEl.value = Math.round(p * 4 + c * 4 + f * 9);
+  });
+});
+document.getElementById("manual-cal").addEventListener("input", e => {
+  e.target.dataset.manualEdited = e.target.value ? "1" : "";
+});
+
+document.getElementById("ai-estimate-btn").onclick = async () => {
+  const name = document.getElementById("manual-name").value.trim();
+  const qty = document.getElementById("manual-grams").value.trim() || "1 khẩu phần";
+  const key = apiKeyInput.value.trim();
+  const hintEl = document.getElementById("manual-hint");
+
+  if (!name) return alert("Nhập tên món trước khi bấm AI ước lượng.");
+  if (!key) return alert("Chưa có Gemini API Key cho tài khoản này.");
+
+  hintEl.textContent = "Đang hỏi Gemini ước lượng dinh dưỡng...";
+  const prompt = `Ước lượng dinh dưỡng cho món: "${name}", lượng: "${qty}". Trả về DUY NHẤT JSON: {"cal":0,"protein":0,"carb":0,"fat":0}`;
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${encodeURIComponent(key)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
+      }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || "Lỗi API");
+    const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+
+    document.getElementById("manual-cal").value = Math.round(Number(parsed.cal) || 0);
+    document.getElementById("manual-pro").value = Math.round(Number(parsed.protein) || 0);
+    document.getElementById("manual-carb").value = Math.round(Number(parsed.carb) || 0);
+    document.getElementById("manual-fat").value = Math.round(Number(parsed.fat) || 0);
+    document.getElementById("manual-cal").dataset.manualEdited = "1";
+    hintEl.textContent = "AI đã điền Kcal & Macro — kiểm tra lại rồi bấm Thêm vào nhật ký.";
+  } catch (err) {
+    hintEl.textContent = `Không ước lượng được: ${err.message}`;
+  }
+};
