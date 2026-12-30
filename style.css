@@ -88,3 +88,11 @@ button, .file-btn { border: none; border-radius: 10px; padding: 10px 14px; font-
 @media (max-width: 520px) {
   .kpi-grid, .grid-4, .macro-bars { grid-template-columns: repeat(2, 1fr); }
 }
+/* Background: Xanh bạc hà / gym tươi sáng */
+body {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(59, 141, 85, 0.14), transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(44, 110, 99, 0.12), transparent 45%),
+    linear-gradient(180deg, #eef6f0 0%, #f4f7f5 55%, #e9f0ec 100%);
+  background-attachment: fixed;
+}
