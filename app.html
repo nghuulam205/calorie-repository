@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
   <title>Calo AI &amp; Surplus</title>
-  <link rel="stylesheet" href="style.css?v=20261230c" />
+  <link rel="stylesheet" href="style.css?v=20261230e" />
 </head>
 <body>
   <div id="toast-wrap" class="toast-wrap" aria-live="polite"></div>
@@ -19,9 +19,8 @@
       <button type="button" id="logout-btn" class="btn-secondary">Đăng xuất</button>
     </header>
 
-    <!-- 1. TDEE / Giảm cân / Tăng cơ / Tăng cân -->
     <section class="card" data-tab="profile">
-      <h2>1. Tính mục tiêu (Giảm cân / Tăng cơ / Tăng cân)</h2>
+      <h2>Tính mục tiêu (Giảm cân / Tăng cơ / Tăng cân)</h2>
       <div class="grid-2">
         <input type="number" id="weight" placeholder="Cân nặng (kg)" step="0.1" />
         <input type="number" id="height" placeholder="Chiều cao (cm)" />
@@ -83,9 +82,8 @@
       <p class="note">Tài khoản &amp; lịch sử đang lưu cục bộ trên trình duyệt này (chưa đồng bộ đám mây).</p>
     </section>
 
-    <!-- 2. Quét ảnh AI -->
     <section class="card" data-tab="add">
-      <h2>2. Chụp ảnh món ăn → Tự tính calo</h2>
+      <h2>Chụp ảnh món ăn → Tự tính calo</h2>
       <div class="key-row">
         <input type="password" id="api-key" placeholder="Gemini API Key (lưu riêng theo tài khoản)" />
         <button type="button" id="save-key-btn" class="btn-secondary">Lưu key</button>
@@ -107,9 +105,8 @@
       <div id="ai-result" class="ai-result" hidden></div>
     </section>
 
-    <!-- 3. Nhập tay tự tính calo -->
     <section class="card" data-tab="add">
-      <h2>3. Thêm món thủ công (tự tính calo)</h2>
+      <h2>Thêm món thủ công (tự tính calo)</h2>
       <div class="stack">
         <div class="grid-2">
           <select id="food-cat-filter">
@@ -158,10 +155,9 @@
       </div>
     </section>
 
-    <!-- 4. Nhật ký hôm nay -->
     <section class="card" data-tab="today">
       <div class="row-between">
-        <h2 style="margin:0;">4. Nhật ký hôm nay</h2>
+        <h2 style="margin:0;">Nhật ký hôm nay</h2>
         <input type="date" id="date-picker" class="date-input" />
       </div>
       <div class="progress-track"><div id="progress-bar" class="progress-fill"></div></div>
@@ -209,9 +205,8 @@
       </div>
     </section>
 
-    <!-- 5. Lịch sử 7 ngày -->
     <section class="card" data-tab="progress">
-      <h2>5. Biểu đồ 7 ngày gần nhất</h2>
+      <h2>Biểu đồ 7 ngày gần nhất</h2>
       <div id="week-chart" class="week-chart"></div>
     </section>
   </div>
@@ -223,7 +218,7 @@
     <button type="button" class="nav-btn" data-target="profile">Hồ sơ</button>
   </nav>
 
-  <script src="foods-vn.js?v=20261230c"></script>
-  <script src="script.js?v=20261230c"></script>
+  <script src="foods-vn.js?v=20261230e"></script>
+  <script src="script.js?v=20261230e"></script>
 </body>
 </html>
