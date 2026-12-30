@@ -787,3 +787,57 @@ renderLog();
   // Mở mặc định tab Hôm nay để nhìn thấy tổng quan ngay
   switchTab("today");
 })();
+(() => {
+  const profileSection = document.querySelector('section.card[data-tab="profile"]');
+  const changePwBtn = document.getElementById("change-pw-btn");
+  const exportBtn = document.getElementById("export-json-btn");
+  const importInput = document.getElementById("import-json-input");
+
+  if (profileSection && changePwBtn && exportBtn && importInput) {
+    const importLabel = importInput.closest("label.file-btn");
+    const oldRow = changePwBtn.closest(".row-between");
+    const oldNote = Array.from(profileSection.querySelectorAll("p.note")).pop();
+
+    const accountCard = document.createElement("section");
+    accountCard.className = "card account-card";
+    accountCard.dataset.tab = "profile";
+    accountCard.innerHTML = `
+      <h2>Tài khoản &amp; Sao lưu</h2>
+      <div class="account-actions" id="account-actions-slot"></div>
+      <p class="note" style="margin-top:10px;">
+        Dữ liệu lưu cục bộ theo tài khoản <strong>${currentUser}</strong>. Nên xuất JSON định kỳ trước khi đổi trình duyệt.
+      </p>
+    `;
+
+    const slot = accountCard.querySelector("#account-actions-slot");
+    const leftGroup = document.createElement("div");
+    leftGroup.style.display = "flex";
+    leftGroup.style.gap = "8px";
+    leftGroup.appendChild(changePwBtn);
+
+    const rightGroup = document.createElement("div");
+    rightGroup.style.display = "flex";
+    rightGroup.style.gap = "8px";
+    rightGroup.appendChild(exportBtn);
+    if (importLabel) rightGroup.appendChild(importLabel);
+
+    slot.append(leftGroup, rightGroup);
+    profileSection.insertAdjacentElement("afterend", accountCard);
+
+    oldRow?.remove();
+    if (oldNote && oldNote.textContent.includes("lưu cục bộ")) oldNote.remove();
+  }
+
+  const nav = document.getElementById("bottom-nav");
+  const syncAria = () => {
+    nav?.querySelectorAll(".nav-btn").forEach(btn => {
+      if (btn.classList.contains("active")) {
+        btn.setAttribute("aria-current", "page");
+      } else {
+        btn.removeAttribute("aria-current");
+      }
+    });
+  };
+  nav?.addEventListener("click", () => setTimeout(syncAria, 0));
+  syncAria();
+})();
