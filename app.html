@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
   <title>Calo AI &amp; Surplus</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261230" />
 </head>
 <body>
   <div class="container">
@@ -68,6 +68,17 @@
         <div class="kpi"><span>Ước tính/tuần</span><strong id="gain-val">0 kg</strong></div>
       </div>
       <p id="macro-note" class="note">Nhập thông số để xem gợi ý Carb / Fat và tốc độ thay đổi</p>
+      <div class="row-between" style="margin-top:10px;flex-wrap:wrap;gap:8px;">
+        <button type="button" id="change-pw-btn" class="btn-secondary">Đổi mật khẩu / PIN</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="export-json-btn" class="btn-secondary">Xuất JSON</button>
+          <label class="file-btn" style="padding:8px 12px;font-size:0.85rem;">
+            Nhập JSON
+            <input type="file" id="import-json-input" accept="application/json" hidden />
+          </label>
+        </div>
+      </div>
+      <p class="note">Tài khoản &amp; lịch sử đang lưu cục bộ trên trình duyệt này (chưa đồng bộ đám mây).</p>
     </section>
 
     <!-- 2. Quét ảnh AI -->
@@ -82,7 +93,10 @@
           Chụp ảnh / Chọn ảnh
           <input type="file" id="photo-input" accept="image/*" hidden />
         </label>
-        <button type="button" id="analyze-btn" class="btn-primary" disabled>Phân tích calo</button>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="analyze-btn" class="btn-primary" style="flex:1;" disabled>Phân tích calo</button>
+          <button type="button" id="cancel-ai-btn" class="btn-danger-outline" hidden>Hủy</button>
+        </div>
       </div>
       <div id="preview-wrap" class="preview-wrap" hidden>
         <img id="preview-img" alt="Xem trước món ăn" />
@@ -96,28 +110,41 @@
       <h2>3. Thêm món thủ công (tự tính calo)</h2>
       <div class="stack">
         <div class="grid-2">
+          <select id="food-cat-filter">
+            <option value="all">Tất cả nhóm món</option>
+            <option value="custom">Món của tôi</option>
+            <option value="rice">Cơm / Xôi</option>
+            <option value="noodle">Phở / Bún / Mì / Cháo</option>
+            <option value="meat">Thịt / Cá / Hải sản / Đậu</option>
+            <option value="veg">Rau / Trái cây / Sữa</option>
+          </select>
           <input type="text" id="manual-name" list="food-presets" placeholder="Tên món (vd: Cơm trắng, Trứng gà...)" />
-          <datalist id="food-presets"></datalist>
+        </div>
+        <datalist id="food-presets"></datalist>
+
+        <div class="grid-2">
+          <input type="number" id="manual-grams" placeholder="Khối lượng / số phần (vd: 150 hoặc 2)" step="1" />
+          <div class="grid-2" style="gap:6px;">
+            <button type="button" id="auto-calc-btn" class="btn-secondary">Tự tính theo món</button>
+            <button type="button" id="ai-estimate-btn" class="btn-secondary">AI ước lượng</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
           <select id="manual-meal">
             <option value="Sáng">Bữa sáng</option>
             <option value="Trưa" selected>Bữa trưa</option>
             <option value="Tối">Bữa tối</option>
             <option value="Phụ">Bữa phụ</option>
           </select>
-        </div>
-        <div class="grid-2">
-          <input type="number" id="manual-grams" placeholder="Khối lượng / số phần (vd: 150g hoặc 2 quả)" step="1" />
-          <div class="grid-2" style="gap:6px;">
-            <button type="button" id="auto-calc-btn" class="btn-secondary">Tự tính theo món</button>
-            <button type="button" id="ai-estimate-btn" class="btn-secondary">AI ước lượng</button>
+          <div class="grid-4" style="grid-template-columns:repeat(4,1fr);gap:6px;">
+            <input type="number" id="manual-cal" placeholder="Kcal" />
+            <input type="number" id="manual-pro" placeholder="P" />
+            <input type="number" id="manual-carb" placeholder="C" />
+            <input type="number" id="manual-fat" placeholder="F" />
           </div>
         </div>
-        <div class="grid-4">
-          <input type="number" id="manual-cal" placeholder="Kcal" />
-          <input type="number" id="manual-pro" placeholder="Protein (g)" />
-          <input type="number" id="manual-carb" placeholder="Carb (g)" />
-          <input type="number" id="manual-fat" placeholder="Fat (g)" />
-        </div>
+
         <p id="manual-hint" class="note" style="margin:0;">Gõ tên món + lượng rồi bấm "Tự tính theo món", hoặc nhập P/C/F để tự ra Kcal.</p>
         <button type="button" id="add-manual-btn" class="btn-secondary">Thêm vào nhật ký</button>
       </div>
@@ -148,8 +175,28 @@
           <div class="mini-track"><div id="m-fat-bar" class="mini-fill fat"></div></div>
         </div>
       </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="kpi" style="text-align:left;padding:10px 12px;">
+          <div class="row-between"><span>Nước uống</span><strong id="water-val">0 ml</strong></div>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button type="button" id="water-add-btn" class="btn-secondary" style="padding:6px 10px;font-size:0.82rem;">+250ml</button>
+            <button type="button" id="water-reset-btn" class="btn-danger-outline" style="padding:6px 10px;font-size:0.82rem;">Reset</button>
+          </div>
+        </div>
+        <div class="kpi" style="text-align:left;padding:10px 12px;">
+          <div class="row-between"><span>Tập luyện</span><strong id="workout-val">0 kcal</strong></div>
+          <div class="key-row" style="margin-top:8px;">
+            <input type="number" id="workout-input" placeholder="Kcal đốt" style="padding:6px 8px;font-size:0.85rem;" />
+            <button type="button" id="save-workout-btn" class="btn-secondary" style="padding:6px 10px;font-size:0.82rem;">Lưu</button>
+          </div>
+        </div>
+      </div>
+      <p id="net-cal-note" class="note">Nạp ròng: 0 kcal</p>
+
       <div id="meals-container" class="meals-container"></div>
-      <div class="actions-row">
+      <div class="actions-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <button type="button" id="repeat-yesterday-btn" class="btn-secondary">Lặp lại hôm qua</button>
         <button type="button" id="clear-day-btn" class="btn-danger-outline">Xóa món ngày này</button>
       </div>
     </section>
@@ -160,7 +207,8 @@
       <div id="week-chart" class="week-chart"></div>
     </section>
   </div>
-<script src="foods-vn.js"></script>
-  <script src="script.js"></script>
+
+  <script src="foods-vn.js?v=20261230"></script>
+  <script src="script.js?v=20261230"></script>
 </body>
 </html>
