@@ -404,3 +404,29 @@ document.getElementById("ai-estimate-btn").onclick = async () => {
     hintEl.textContent = `Không ước lượng được: ${err.message}`;
   }
 };
+const CUSTOM_FOOD_KEY = `calo_custom_foods_${currentUser}`;
+const customFoods = JSON.parse(localStorage.getItem(CUSTOM_FOOD_KEY) || "{}");
+const ALL_FOOD_DB = {
+  ...(typeof FOOD_DB !== "undefined" ? FOOD_DB : {}),
+  ...(typeof EXTRA_FOOD_DB !== "undefined" ? EXTRA_FOOD_DB : {}),
+  ...customFoods
+};
+
+const dl = document.getElementById("food-presets");
+if (dl) {
+  dl.innerHTML = "";
+  Object.keys(ALL_FOOD_DB).sort().forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    dl.appendChild(opt);
+  });
+}
+
+// Ghi đè nhẹ matchFoodPreset nếu đã có
+window.matchFoodPreset = (rawName) => {
+  const q = rawName.trim().toLowerCase();
+  if (!q) return null;
+  if (ALL_FOOD_DB[q]) return ALL_FOOD_DB[q];
+  const found = Object.keys(ALL_FOOD_DB).find(k => q.includes(k));
+  return found ? ALL_FOOD_DB[found] : null;
+};
