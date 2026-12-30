@@ -1,40 +1,156 @@
 const LEGACY_STORE_KEY = "calo_ai_surplus_v1";
-const STORE_KEY = "calo_ai_surplus_v2";
-const KEY_STORAGE = "gemini_api_key_demo";
+const LEGACY_V2_KEY = "calo_ai_surplus_v2";
+const LEGACY_KEY_STORAGE = "gemini_api_key_demo";
+const USERS_KEY = "calo_ai_surplus_users_v1";
+const SESSION_KEY = "calo_ai_surplus_session_v1";
+
 const MODEL_NAME = "gemini-3.5-flash-lite";
 const MEAL_ORDER = ["Sáng", "Trưa", "Tối", "Phụ"];
 const CIRCUMFERENCE = 2 * Math.PI * 56;
 
+const GOAL_CONFIG = {
+  cut_mild:    { delta: -300, label: "Giảm cân nhẹ",       defaultPro: 2.0 },
+  cut_steady:  { delta: -500, label: "Giảm cân đều",      defaultPro: 2.1 },
+  recomp:      { delta: 0,    label: "Tăng cơ / Recomp",  defaultPro: 2.0 },
+  lean_bulk:   { delta: 250,  label: "Tăng cơ nạc",       defaultPro: 1.9 },
+  steady_gain: { delta: 400,  label: "Tăng cân đều",      defaultPro: 1.8 },
+  fast_gain:   { delta: 600,  label: "Tăng nhanh",        defaultPro: 1.8 }
+};
+
 const defaultState = { profile: null, byDate: {}, workouts: {} };
 
-function loadInitialState() {
-  const v2 = localStorage.getItem(STORE_KEY);
-  if (v2) return { ...defaultState, ...(JSON.parse(v2) || {}) };
-  const v1 = localStorage.getItem(LEGACY_STORE_KEY);
-  if (v1) {
-    const parsed = { ...defaultState, ...(JSON.parse(v1) || {}) };
-    localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
-    return parsed;
-  }
-  return defaultState;
-}
-
-let state = loadInitialState();
+let currentUser = localStorage.getItem(SESSION_KEY) || "khach";
+let authMode = "login";
+let state = defaultState;
 let currentImageBase64 = "";
 let currentImageMime = "image/jpeg";
 
 const datePicker = document.getElementById("date-picker");
 datePicker.value = new Date().toISOString().slice(0, 10);
-
 const apiKeyInput = document.getElementById("api-key");
-apiKeyInput.value = localStorage.getItem(KEY_STORAGE) || "";
 
-document.getElementById("save-key-btn").onclick = () => {
-  localStorage.setItem(KEY_STORAGE, apiKeyInput.value.trim());
-  alert("Đã lưu API key cục bộ trên trình duyệt này.");
+function userStoreKey(u) { return `calo_ai_surplus_v2_${u}`; }
+function userApiKey(u) { return `gemini_api_key_${u}`; }
+
+function loadUsers() {
+  try { return JSON.parse(localStorage.getItem(USERS_KEY) || "{}"); } catch { return {}; }
+}
+function saveUsers(users) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+async function hashPassword(pw) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pw));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function migrateLegacyToGuest() {
+  const guestKey = userStoreKey("khach");
+  if (!localStorage.getItem(guestKey)) {
+    const raw = localStorage.getItem(LEGACY_V2_KEY) || localStorage.getItem(LEGACY_STORE_KEY);
+    if (raw) {
+      try {
+        const parsed = { ...defaultState, ...(JSON.parse(raw) || {}) };
+        localStorage.setItem(guestKey, JSON.stringify(parsed));
+      } catch {}
+    }
+  }
+  const guestApi = userApiKey("khach");
+  if (!localStorage.getItem(guestApi) && localStorage.getItem(LEGACY_KEY_STORAGE)) {
+    localStorage.setItem(guestApi, localStorage.getItem(LEGACY_KEY_STORAGE));
+  }
+}
+
+function loadUserState(username) {
+  const raw = localStorage.getItem(userStoreKey(username));
+  if (!raw) return { profile: null, byDate: {}, workouts: {} };
+  try { return { ...defaultState, ...(JSON.parse(raw) || {}) }; } catch { return { profile: null, byDate: {}, workouts: {} }; }
+}
+
+function saveState() {
+  localStorage.setItem(userStoreKey(currentUser), JSON.stringify(state));
+}
+
+function renderAuthBar() {
+  const users = loadUsers();
+  const isLoggedIn = Boolean(currentUser && users[currentUser]);
+  document.getElementById("auth-logged-in").hidden = !isLoggedIn;
+  document.getElementById("auth-forms").hidden = isLoggedIn;
+  if (isLoggedIn) {
+    document.getElementById("current-user-name").textContent = currentUser;
+  }
+  apiKeyInput.value = localStorage.getItem(userApiKey(currentUser)) || "";
+}
+
+document.querySelectorAll(".auth-tab").forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll(".auth-tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    authMode = tab.dataset.auth;
+    document.getElementById("auth-submit-btn").textContent = authMode === "login" ? "Đăng nhập" : "Tạo tài khoản";
+    document.getElementById("auth-msg").textContent = "";
+  };
+});
+
+document.getElementById("auth-submit-btn").onclick = async () => {
+  const username = document.getElementById("auth-username").value.trim().toLowerCase();
+  const password = document.getElementById("auth-password").value;
+  const msg = document.getElementById("auth-msg");
+
+  if (!/^[a-z0-9_-]{3,24}$/.test(username)) {
+    msg.textContent = "Tên đăng nhập 3–24 ký tự (chữ thường, số, _, -).";
+    return;
+  }
+  if (password.length < 4) {
+    msg.textContent = "Mật khẩu / PIN tối thiểu 4 ký tự.";
+    return;
+  }
+
+  const users = loadUsers();
+  const pwHash = await hashPassword(password);
+
+  if (authMode === "register") {
+    if (users[username]) {
+      msg.textContent = "Tên đăng nhập này đã tồn tại.";
+      return;
+    }
+    users[username] = { pwHash, createdAt: new Date().toISOString() };
+    saveUsers(users);
+    currentUser = username;
+    localStorage.setItem(SESSION_KEY, username);
+    state = loadUserState(username);
+    saveState();
+    document.getElementById("auth-password").value = "";
+    msg.textContent = "";
+    renderAll();
+    return;
+  }
+
+  if (!users[username] || users[username].pwHash !== pwHash) {
+    msg.textContent = "Sai tên đăng nhập hoặc mật khẩu.";
+    return;
+  }
+
+  currentUser = username;
+  localStorage.setItem(SESSION_KEY, username);
+  state = loadUserState(username);
+  document.getElementById("auth-password").value = "";
+  msg.textContent = "";
+  renderAll();
 };
 
-function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+document.getElementById("logout-btn").onclick = () => {
+  localStorage.removeItem(SESSION_KEY);
+  currentUser = "khach";
+  state = loadUserState(currentUser);
+  renderAll();
+};
+
+document.getElementById("save-key-btn").onclick = () => {
+  localStorage.setItem(userApiKey(currentUser), apiKeyInput.value.trim());
+  alert(`Đã lưu API key cho tài khoản "${currentUser}".`);
+};
+
 function getItems(d = datePicker.value) { return (state.byDate[d] ??= []); }
 function getBurned(d = datePicker.value) { return Number(state.workouts?.[d]) || 0; }
 
@@ -81,15 +197,19 @@ function renderWeekChart() {
     const total = (state.byDate[iso] || []).reduce((s, x) => s + (Number(x.cal) || 0), 0);
     days.push({ label: `${d.getDate()}/${d.getMonth() + 1}`, total });
   }
-  const target = state.profile?.target || 0;
+  const p = state.profile;
+  const target = p?.target || 0;
+  const isCut = (p?.delta || 0) < 0;
   const maxVal = Math.max(target || 2000, ...days.map(x => x.total), 1000);
+
   days.forEach(d => {
     const h = Math.round((d.total / maxVal) * 100);
+    const hit = target && (isCut ? d.total <= target && d.total > 0 : d.total >= target);
     const col = document.createElement("div");
     col.className = "week-bar-col";
     col.innerHTML = `
       <span class="week-val">${d.total || ""}</span>
-      <div class="week-bar ${target && d.total >= target ? "hit" : ""}" style="height:${h}%"></div>
+      <div class="week-bar ${hit ? (isCut ? "cut" : "hit") : ""}" style="height:${h}%"></div>
       <span class="week-label">${d.label}</span>
     `;
     chart.appendChild(col);
@@ -98,13 +218,25 @@ function renderWeekChart() {
 
 function renderPlan() {
   const p = state.profile;
-  if (!p) return;
+  if (!p) {
+    ["tdee-val", "target-val", "pro-val", "gain-val"].forEach(id => {
+      document.getElementById(id).textContent = id === "pro-val" ? "0g" : "0";
+    });
+    document.getElementById("diet-label").textContent = "Cân bằng";
+    document.getElementById("macro-note").textContent = "";
+    return;
+  }
+  const delta = Number(p.delta) || 0;
+  const weeklyKg = Number(((delta * 7) / 7700).toFixed(2));
+  const sign = weeklyKg > 0 ? "+" : "";
+
   document.getElementById("tdee-val").textContent = p.tdee;
   document.getElementById("target-val").textContent = p.target;
   document.getElementById("pro-val").textContent = `${p.proteinG}g`;
-  document.getElementById("gain-val").textContent = `+${p.weeklyGainKg} kg`;
+  document.getElementById("gain-val").textContent = `${sign}${weeklyKg} kg`;
   document.getElementById("diet-label").textContent = p.modeLabel || "Cân bằng";
-  document.getElementById("macro-note").textContent = `Surplus +${p.surplus} kcal/ngày · Ước tính +${p.weeklyGainKg} kg/tuần`;
+  document.getElementById("macro-note").textContent =
+    `Điều chỉnh ${delta >= 0 ? "+" : ""}${delta} kcal/ngày · Ước tính ${sign}${weeklyKg} kg/tuần`;
 }
 
 function renderLog() {
@@ -120,21 +252,24 @@ function renderLog() {
     fat += Number(it.fat) || 0;
   });
 
-  const baseTarget = state.profile?.target || 0;
+  const p = state.profile;
+  const baseTarget = p?.target || 0;
   const need = baseTarget + burned;
   const remain = need - eaten;
+  const isCut = (p?.delta || 0) < 0;
 
   document.getElementById("ring-eaten").textContent = Math.round(eaten);
   document.getElementById("stat-target").textContent = Math.round(need);
+  document.getElementById("remain-label").textContent = isCut ? "Dư so với cut" : "Còn lại";
   document.getElementById("stat-remain").textContent = Math.round(remain);
   document.getElementById("stat-burned").textContent = Math.round(burned);
 
   const ratio = need ? Math.min(1, eaten / need) : 0;
   document.getElementById("ring-fill").style.strokeDashoffset = CIRCUMFERENCE * (1 - ratio);
 
-  setMacro("m-carb-text", "m-carb-bar", carb, state.profile?.carbG || 0);
-  setMacro("m-pro-text", "m-pro-bar", pro, state.profile?.proteinG || 0);
-  setMacro("m-fat-text", "m-fat-bar", fat, state.profile?.fatG || 0);
+  setMacro("m-carb-text", "m-carb-bar", carb, p?.carbG || 0);
+  setMacro("m-pro-text", "m-pro-bar", pro, p?.proteinG || 0);
+  setMacro("m-fat-text", "m-fat-bar", fat, p?.fatG || 0);
   setMacro("m-fiber-text", "m-fiber-bar", items.length * 4, 30);
 
   const container = document.getElementById("meals-container");
@@ -160,6 +295,7 @@ function renderLog() {
 }
 
 function renderAll() {
+  renderAuthBar();
   formatHeaderDate(datePicker.value);
   renderDayStrip();
   renderPlan();
@@ -177,29 +313,32 @@ document.querySelectorAll(".seg-btn").forEach(btn => {
   };
 });
 
+document.getElementById("goal-mode").onchange = (e) => {
+  const cfg = GOAL_CONFIG[e.target.value];
+  if (cfg) document.getElementById("protein-per-kg").value = String(cfg.defaultPro);
+};
+
 document.getElementById("calc-btn").onclick = () => {
   const weight = Number(document.getElementById("weight").value);
   const height = Number(document.getElementById("height").value);
   const age = Number(document.getElementById("age").value);
   const gender = document.getElementById("gender").value;
   const activity = Number(document.getElementById("activity").value);
-  const modeSel = document.getElementById("goal-mode");
-  const mode = modeSel.value;
+  const mode = document.getElementById("goal-mode").value;
   const proPerKg = Number(document.getElementById("protein-per-kg").value);
   if (!weight || !height || !age) return alert("Nhập đủ cân nặng, chiều cao, tuổi.");
 
+  const cfg = GOAL_CONFIG[mode] || GOAL_CONFIG.steady_gain;
   const bmr = 10 * weight + 6.25 * height - 5 * age + (gender === "male" ? 5 : -161);
   const tdee = Math.round(bmr * activity);
-  const surplusMap = { lean_bulk: 250, steady_gain: 400, fast_gain: 600 };
-  const surplus = surplusMap[mode] || 400;
-  const target = tdee + surplus;
-  const proteinG = Math.round(weight * proPerKg);
-  const fatG = Math.round(weight * 0.9);
-  const carbG = Math.max(0, Math.round((target - proteinG * 4 - fatG * 9) / 4));
-  const weeklyGainKg = Number(((surplus * 7) / 7700).toFixed(2));
-  const modeLabel = modeSel.options[modeSel.selectedIndex].text.split(" (")[0];
+  const target = Math.max(1200, tdee + cfg.delta);
 
-  state.profile = { weight, tdee, target, surplus, proteinG, carbG, fatG, weeklyGainKg, modeLabel };
+  const proteinG = Math.round(weight * proPerKg);
+  const fatG = Math.round(weight * (cfg.delta < 0 ? 0.8 : 0.9));
+  const carbG = Math.max(0, Math.round((target - proteinG * 4 - fatG * 9) / 4));
+  const weeklyGainKg = Number(((cfg.delta * 7) / 7700).toFixed(2));
+
+  state.profile = { weight, tdee, target, delta: cfg.delta, proteinG, carbG, fatG, weeklyGainKg, modeLabel: cfg.label };
   saveState();
   renderAll();
 };
@@ -333,4 +472,7 @@ document.getElementById("clear-day-btn").onclick = () => {
 };
 
 datePicker.onchange = renderAll;
+
+migrateLegacyToGuest();
+state = loadUserState(currentUser);
 renderAll();
