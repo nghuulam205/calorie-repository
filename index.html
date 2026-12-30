@@ -3,96 +3,153 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Calo AI — Chụp Ảnh Món & Surplus Tăng Cân/Cơ</title>
-  <link rel="stylesheet" href="./style.css" />
+  <title>Calo AI &amp; Surplus</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="box">
-    <h1>Calo AI & Surplus</h1>
+  <div class="container">
+    <header class="app-header">
+      <h1>Calo AI &amp; Surplus</h1>
+      <p class="subtitle">Tính mục tiêu dư calo, quét ảnh bằng Gemini AI &amp; theo dõi macro hằng ngày</p>
+    </header>
 
+    <!-- 1. TDEE & Surplus -->
     <section class="card">
       <h2>1. Tính mục tiêu ăn dư calo (Surplus)</h2>
       <div class="grid-2">
-        <input id="weight" type="number" step="0.1" placeholder="Cân nặng (kg)" />
-        <input id="height" type="number" placeholder="Chiều cao (cm)" />
-        <input id="age" type="number" placeholder="Tuổi" />
+        <input type="number" id="weight" placeholder="Cân nặng (kg)" step="0.1" />
+        <input type="number" id="height" placeholder="Chiều cao (cm)" />
+        <input type="number" id="age" placeholder="Tuổi" />
         <select id="gender">
           <option value="male">Nam</option>
           <option value="female">Nữ</option>
         </select>
       </div>
-
-      <select id="activity">
-        <option value="1.2">Ít vận động (1.2)</option>
-        <option value="1.375">Nhẹ 1–3 buổi/tuần (1.375)</option>
-        <option value="1.55" selected>Vừa 3–5 buổi/tuần (1.55)</option>
-        <option value="1.725">Nhiều 6–7 buổi/tuần (1.725)</option>
-      </select>
-
-      <div class="grid-2">
-        <select id="goal-mode">
-          <option value="lean_bulk">Tăng cơ nạc (+250 kcal)</option>
-          <option value="steady_gain" selected>Tăng cân đều (+400 kcal)</option>
-          <option value="fast_gain">Tăng nhanh (+600 kcal)</option>
+      <div class="stack">
+        <select id="activity">
+          <option value="1.2">Ít vận động (1.2)</option>
+          <option value="1.375">Nhẹ 1–3 buổi/tuần (1.375)</option>
+          <option value="1.55" selected>Vừa 3–5 buổi/tuần (1.55)</option>
+          <option value="1.725">Nặng 6–7 buổi/tuần (1.725)</option>
+          <option value="1.9">Rất nặng / Lao động (1.9)</option>
         </select>
-        <select id="protein-per-kg">
-          <option value="1.6">Protein 1.6g/kg</option>
-          <option value="1.8" selected>Protein 1.8g/kg</option>
-          <option value="2.0">Protein 2.0g/kg</option>
-        </select>
+        <div class="grid-2">
+          <select id="goal-mode">
+            <option value="lean_bulk">Tăng cơ nạc (+250 kcal)</option>
+            <option value="steady_gain" selected>Tăng cân đều (+400 kcal)</option>
+            <option value="fast_gain">Tăng nhanh (+600 kcal)</option>
+          </select>
+          <select id="protein-per-kg">
+            <option value="1.6">Protein 1.6g/kg</option>
+            <option value="1.8" selected>Protein 1.8g/kg</option>
+            <option value="2.0">Protein 2.0g/kg</option>
+            <option value="2.2">Protein 2.2g/kg</option>
+          </select>
+        </div>
+        <button type="button" id="calc-btn" class="btn-primary">Tính TDEE &amp; Surplus</button>
       </div>
 
-      <button id="calc-btn" type="button">Tính TDEE & Surplus</button>
-
-      <div class="kpi-grid" id="plan-summary">
+      <div class="kpi-grid">
         <div class="kpi"><span>TDEE</span><strong id="tdee-val">0</strong></div>
         <div class="kpi"><span>Mục tiêu</span><strong id="target-val">0</strong></div>
         <div class="kpi"><span>Protein</span><strong id="pro-val">0g</strong></div>
         <div class="kpi"><span>Ước tính/tuần</span><strong id="gain-val">+0 kg</strong></div>
       </div>
-      <p class="note" id="macro-note">Nhập thông số để xem gợi ý Carb / Fat và tốc độ tăng.</p>
+      <p id="macro-note" class="note">Nhập thông số để xem gợi ý Carb / Fat và tốc độ tăng</p>
     </section>
 
+    <!-- 2. Quét ảnh AI -->
     <section class="card">
       <h2>2. Chụp ảnh món ăn → Tự tính calo</h2>
-      <div class="api-row">
-        <input id="api-key" type="password" placeholder="Gemini API Key (lưu tạm ở trình duyệt)" />
-        <button id="save-key-btn" type="button" class="btn-ghost">Lưu key</button>
+      <div class="key-row">
+        <input type="password" id="api-key" placeholder="Gemini API Key (lưu tạm ở trình duyệt)" />
+        <button type="button" id="save-key-btn" class="btn-secondary">Lưu key</button>
       </div>
 
-      <div class="camera-actions">
-        <label class="upload-btn">
+      <div class="grid-2" style="margin-top:10px;">
+        <label class="file-btn">
           Chụp ảnh / Chọn ảnh
-          <input id="photo-input" type="file" accept="image/*" capture="environment" hidden />
+          <input type="file" id="photo-input" accept="image/*" hidden />
         </label>
-        <button id="analyze-btn" type="button" disabled>Phân tích calo</button>
-      </div><div class="preview-wrap" id="preview-wrap" hidden>
-        <img id="preview-img" alt="Ảnh món ăn" />
-        <textarea id="portion-hint" rows="2" placeholder="Ghi chú khẩu phần (VD: 1 tô lớn, thêm 2 trứng, ít cơm)..."></textarea>
+        <button type="button" id="analyze-btn" class="btn-primary" disabled>Phân tích calo</button>
       </div>
 
+      <div id="preview-wrap" class="preview-wrap" hidden>
+        <img id="preview-img" alt="Xem trước món ăn" />
+      </div>
+
+      <textarea id="portion-hint" rows="2" placeholder="Ghi chú khẩu phần (vd: 1 cơm, 1 trứng gà...)"></textarea>
       <div id="ai-result" class="ai-result" hidden></div>
     </section>
 
+    <!-- 3. Nhập tay -->
     <section class="card">
-      <div class="date-row">
-        <h2>3. Nhật ký hôm nay</h2>
-        <input id="date-picker" type="date" />
+      <h2>3. Thêm món thủ công</h2>
+      <div class="stack">
+        <div class="grid-2">
+          <input type="text" id="manual-name" placeholder="Tên món (vd: Phở bò, Trứng luộc)" />
+          <select id="manual-meal">
+            <option value="Sáng">Bữa sáng</option>
+            <option value="Trưa" selected>Bữa trưa</option>
+            <option value="Tối">Bữa tối</option>
+            <option value="Phụ">Bữa phụ</option>
+          </select>
+        </div>
+        <div class="grid-4">
+          <input type="number" id="manual-cal" placeholder="Kcal" />
+          <input type="number" id="manual-pro" placeholder="Protein (g)" />
+          <input type="number" id="manual-carb" placeholder="Carb (g)" />
+          <input type="number" id="manual-fat" placeholder="Fat (g)" />
+        </div>
+        <button type="button" id="add-manual-btn" class="btn-secondary">Thêm vào nhật ký</button>
+      </div>
+    </section>
+
+    <!-- 4. Nhật ký hôm nay -->
+    <section class="card">
+      <div class="row-between">
+        <h2 style="margin:0;">4. Nhật ký hôm nay</h2>
+        <input type="date" id="date-picker" class="date-input" />
       </div>
 
-      <div class="progress-wrap">
-        <div id="progress-bar" class="progress-bar"></div>
+      <div class="progress-track">
+        <div id="progress-bar" class="progress-fill"></div>
       </div>
-      <div class="stats">
+      <div class="row-between small-text">
         <span>Đã ăn: <strong id="total-cal">0</strong> kcal</span>
         <span id="diff-text">Chưa đặt mục tiêu</span>
       </div>
 
-      <ul id="food-list"></ul>
-      <button id="clear-day-btn" type="button" class="btn-secondary">Xóa món ngày này</button>
-    </section>
-  </main>
+      <div class="macro-bars">
+        <div class="macro-item">
+          <div class="row-between"><span>Protein</span><strong id="m-pro-text">0 / 0g</strong></div>
+          <div class="mini-track"><div id="m-pro-bar" class="mini-fill pro"></div></div>
+        </div>
+        <div class="macro-item">
+          <div class="row-between"><span>Carb</span><strong id="m-carb-text">0 / 0g</strong></div>
+          <div class="mini-track"><div id="m-carb-bar" class="mini-fill carb"></div></div>
+        </div>
+        <div class="macro-item">
+          <div class="row-between"><span>Fat</span><strong id="m-fat-text">0 / 0g</strong></div>
+          <div class="mini-track"><div id="m-fat-bar" class="mini-fill fat"></div></div>
+        </div>
+      </div>
 
-  <script src="./script.js"></script>
+      <div id="meals-container" class="meals-container"></div>
+
+      <div class="actions-row">
+        <button type="button" id="clear-day-btn" class="btn-danger-outline">Xóa món ngày này</button>
+      </div>
+    </section>
+
+    <!-- 5. Biểu đồ 7 ngày -->
+    <section class="card">
+      <h2>5. Biểu đồ 7 ngày gần nhất</h2>
+      <div id="week-chart" class="week-chart"></div>
+      <p class="note">Cột xanh đậm là các ngày đạt hoặc vượt mục tiêu calo.</p>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
 </body>
 </html>
