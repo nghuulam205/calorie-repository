@@ -674,3 +674,116 @@ rebuildDatalist();
 hydrateProfileForm();
 renderPlan();
 renderLog();
+(() => {
+  const RECENT_KEY = `calo_recent_foods_${currentUser}`;
+  let recentFoods = safeParse(localStorage.getItem(RECENT_KEY), []) || [];
+  let searchScope = "all";
+
+  // Toast thay alert cho các thao tác thường gặp
+  window.showToast = (msg) => {
+    const wrap = document.getElementById("toast-wrap");
+    if (!wrap) return;
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 2200);
+  };
+
+  // Bottom Nav chuyển tab (vẫn giữ "all" nếu muốn xem tất cả)
+  function switchTab(tab) {
+    document.querySelectorAll("section.card[data-tab]").forEach(sec => {
+      sec.hidden = tab !== "all" && sec.dataset.tab !== tab;
+    });
+    document.querySelectorAll("#bottom-nav .nav-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.target === tab);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  document.getElementById("bottom-nav")?.addEventListener("click", e => {
+    const btn = e.target.closest(".nav-btn");
+    if (btn?.dataset.target) switchTab(btn.dataset.target);
+  });
+
+  // Search box thay datalist
+  const nameInput = document.getElementById("manual-name");
+  const resultsEl = document.getElementById("food-search-results");
+
+  function renderSearchResults() {
+    if (!nameInput || !resultsEl) return;
+    const q = nameInput.value.trim().toLowerCase();
+    const cat = document.getElementById("food-cat-filter")?.value || "all";
+    const merged = getMergedDB();
+
+    let entries = [];
+    if (searchScope === "recent") {
+      entries = recentFoods
+        .map(k => [k, merged[k]])
+        .filter(([, v]) => Boolean(v));
+    } else if (searchScope === "custom") {
+      entries = Object.entries(customFoods);
+    } else {
+      entries = Object.entries(merged);
+    }
+
+    entries = entries.filter(([name, entry]) => {
+      const catOk = cat === "all" || (cat === "custom" ? Boolean(customFoods[name]) : getFoodCategory(name, entry) === cat);
+      const qOk = !q || name.includes(q);
+      return catOk && qOk;
+    }).slice(0, 12);
+
+    if (!entries.length && !q) {
+      resultsEl.hidden = true;
+      return;
+    }
+
+    resultsEl.hidden = false;
+    resultsEl.innerHTML = entries.length
+      ? entries.map(([name, info]) => `
+          <button type="button" class="search-item" data-name="${name}">
+            <span><strong>${name}</strong> <small>(${info.base} ${info.unit})</small></span>
+            <strong>${Math.round(info.cal)} kcal</strong>
+          </button>
+        `).join("")
+      : `<div class="note">Không có món khớp — bấm "AI ước lượng" để tính nhanh.</div>`;
+  }
+
+  document.getElementById("search-tabs")?.addEventListener("click", e => {
+    const btn = e.target.closest(".chip-btn");
+    if (!btn) return;
+    searchScope = btn.dataset.scope;
+    document.querySelectorAll("#search-tabs .chip-btn").forEach(b => b.classList.toggle("active", b === btn));
+    renderSearchResults();
+  });
+
+  nameInput?.addEventListener("focus", renderSearchResults);
+  nameInput?.addEventListener("input", renderSearchResults);
+
+  resultsEl?.addEventListener("click", e => {
+    const item = e.target.closest(".search-item");
+    if (!item) return;
+    nameInput.value = item.dataset.name;
+    resultsEl.hidden = true;
+    applyManualAutoCalc();
+    showToast(`Đã chọn ${item.dataset.name}`);
+  });
+
+  document.addEventListener("click", e => {
+    if (!e.target.closest("#manual-name, #food-search-results, #search-tabs") && resultsEl) {
+      resultsEl.hidden = true;
+    }
+  });
+
+  // Lưu lịch sử gần đây khi thêm món
+  document.getElementById("add-manual-btn")?.addEventListener("click", () => {
+    const name = (nameInput?.value || "").trim().toLowerCase();
+    if (!name) return;
+    recentFoods = [name, ...recentFoods.filter(x => x !== name)].slice(0, 15);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recentFoods));
+    showToast("Đã thêm món vào nhật ký");
+  });
+
+  // Mở mặc định tab Hôm nay để nhìn thấy tổng quan ngay
+  switchTab("today");
+})();
