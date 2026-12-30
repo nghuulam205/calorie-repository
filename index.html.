@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tính Calo Ăn Uống</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="box">
+    <h1>Tính Calo Hàng Ngày</h1>
+
+    <section>
+      <h2>Mục tiêu TDEE</h2>
+      <input id="weight" type="number" placeholder="Cân nặng (kg)" />
+      <input id="height" type="number" placeholder="Chiều cao (cm)" />
+      <input id="age" type="number" placeholder="Tuổi" />
+      <select id="gender">
+        <option value="male">Nam</option>
+        <option value="female">Nữ</option>
+      </select>
+      <button id="calc-btn" type="button">Tính mục tiêu</button>
+      <p>Mục tiêu: <strong id="goal">0</strong> kcal</p>
+    </section>
+
+    <section>
+      <h2>Thêm món ăn</h2>
+      <input id="food" type="text" placeholder="Tên món" />
+      <input id="cal" type="number" placeholder="Calo (kcal)" />
+      <button id="add-btn" type="button">Thêm</button>
+      <ul id="list"></ul>
+      <p>Đã ăn: <strong id="total">0</strong> kcal</p>
+    </section>
+  </main>
+
+  <script src="./script.js"></script>
+</body>
+</html>
