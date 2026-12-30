@@ -4,226 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
-  <title>Calo AI &amp; Surplus</title>
+  <title>Đăng nhập — Calo AI &amp; Surplus</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="container">
-    <!-- Đăng nhập / Tài khoản -->
-    <section id="auth-bar" class="card auth-card">
-      <div id="auth-logged-in" class="row-between" hidden>
-        <div class="auth-user">
-          <span class="auth-badge">Tài khoản</span>
-          <strong id="current-user-name">khach</strong>
-        </div>
-        <button type="button" id="logout-btn" class="btn-secondary auth-btn">Đăng xuất</button>
+  <div class="auth-wrap">
+    <div class="card auth-box">
+      <h1>Calo AI &amp; Surplus</h1>
+      <p class="subtitle">Đăng nhập để mở nhật ký ăn uống &amp; mục tiêu riêng của bạn</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-mode="login">Đăng nhập</button>
+        <button type="button" class="auth-tab" data-mode="register">Tạo tài khoản</button>
       </div>
 
-      <div id="auth-forms" class="auth-forms">
-        <div class="auth-tabs">
-          <button type="button" class="auth-tab active" data-auth="login">Đăng nhập</button>
-          <button type="button" class="auth-tab" data-auth="register">Tạo tài khoản</button>
-        </div>
-        <div class="auth-grid">
-          <input type="text" id="auth-username" placeholder="Tên đăng nhập (vd: lam_nguyen)" autocomplete="username" />
-          <input type="password" id="auth-password" placeholder="Mật khẩu / PIN (tối thiểu 4 ký tự)" autocomplete="current-password" />
-          <button type="button" id="auth-submit-btn" class="btn-primary">Đăng nhập</button>
-        </div>
-        <p id="auth-msg" class="note" style="margin:6px 0 0;"></p>
-      </div>
-    </section>
+      <form id="auth-form" class="stack">
+        <input type="text" id="username" placeholder="Tên đăng nhập (vd: lam_nguyen)" autocomplete="username" required />
+        <input type="password" id="password" placeholder="Mật khẩu / PIN (tối thiểu 4 ký tự)" autocomplete="current-password" required />
+        <button type="button" id="submit-auth" class="btn-primary">Đăng nhập</button>
+      </form>
 
-    <!-- Header + Strip 7 ngày -->
-    <header class="app-header">
-      <div class="row-between">
-        <div>
-          <h1 id="header-title">Hôm nay</h1>
-          <p id="motto-text" class="subtitle">Giữ nhịp ăn uống đúng mục tiêu mỗi ngày</p>
-        </div>
-        <input type="date" id="date-picker" class="date-input" />
-      </div>
-      <div id="day-strip" class="day-strip"></div>
-    </header>
-
-    <!-- Thẻ Calo & Dinh dưỡng -->
-    <section class="card dark-card">
-      <div class="row-between">
-        <h2>Calo &amp; Dinh dưỡng</h2>
-        <div class="seg-switch" role="tablist">
-          <button type="button" class="seg-btn active" data-view="day">Ngày</button>
-          <button type="button" class="seg-btn" data-view="week">Tuần</button>
-        </div>
-      </div>
-
-      <div id="view-day" class="cal-summary">
-        <div class="ring-wrap">
-          <svg class="cal-ring" viewBox="0 0 140 140">
-            <circle class="ring-bg" cx="70" cy="70" r="56" />
-            <circle id="ring-fill" class="ring-fill" cx="70" cy="70" r="56" />
-          </svg>
-          <div class="ring-center">
-            <span>Đã nạp</span>
-            <strong id="ring-eaten">0</strong>
-          </div>
-        </div>
-
-        <div class="stat-list">
-          <div class="stat-row">
-            <span class="dot green"></span>
-            <div><small>Cần nạp</small><strong id="stat-target">0</strong></div>
-          </div>
-          <div class="stat-row">
-            <span class="dot blue"></span>
-            <div><small id="remain-label">Còn lại</small><strong id="stat-remain">0</strong></div>
-          </div>
-          <div class="stat-row">
-            <span class="dot orange"></span>
-            <div><small>Tiêu hao</small><strong id="stat-burned">0</strong></div>
-          </div>
-        </div>
-      </div>
-
-      <div id="view-week" hidden>
-        <div id="week-chart" class="week-chart"></div>
-        <p class="note">Tổng calo 7 ngày quanh ngày đang chọn (cột xanh là đạt mục tiêu).</p>
-      </div>
-
-      <div class="macro-grid">
-        <div class="macro-box">
-          <div class="row-between"><span>Carbs</span><strong id="m-carb-text">0/0g</strong></div>
-          <div class="mini-track"><div id="m-carb-bar" class="mini-fill carb"></div></div>
-        </div>
-        <div class="macro-box">
-          <div class="row-between"><span>Chất đạm</span><strong id="m-pro-text">0/0g</strong></div>
-          <div class="mini-track"><div id="m-pro-bar" class="mini-fill pro"></div></div>
-        </div>
-        <div class="macro-box">
-          <div class="row-between"><span>Chất béo</span><strong id="m-fat-text">0/0g</strong></div>
-          <div class="mini-track"><div id="m-fat-bar" class="mini-fill fat"></div></div>
-        </div>
-        <div class="macro-box">
-          <div class="row-between"><span>Chất xơ</span><strong id="m-fiber-text">0/30g</strong></div>
-          <div class="mini-track"><div id="m-fiber-bar" class="mini-fill fiber"></div></div>
-        </div>
-      </div>
-
-      <div class="diet-footer">
-        <span>Bạn đang ăn theo chế độ: <strong id="diet-label">Cân bằng</strong></span>
-        <span id="macro-note" class="note"></span>
-      </div>
-    </section>
-
-    <!-- 1. TDEE & Mục tiêu -->
-    <section class="card">
-      <h2>1. Tính mục tiêu (Giảm cân / Tăng cơ / Tăng cân)</h2>
-      <div class="grid-2">
-        <input type="number" id="weight" placeholder="Cân nặng (kg)" step="0.1" />
-        <input type="number" id="height" placeholder="Chiều cao (cm)" />
-        <input type="number" id="age" placeholder="Tuổi" />
-        <select id="gender">
-          <option value="male">Nam</option>
-          <option value="female">Nữ</option>
-        </select>
-      </div>
-      <div class="stack">
-        <select id="activity">
-          <option value="1.2">Ít vận động (1.2)</option>
-          <option value="1.375">Nhẹ 1–3 buổi/tuần (1.375)</option>
-          <option value="1.55" selected>Vừa 3–5 buổi/tuần (1.55)</option>
-          <option value="1.725">Nặng 6–7 buổi/tuần (1.725)</option>
-          <option value="1.9">Rất nặng / Lao động (1.9)</option>
-        </select>
-        <div class="grid-2">
-          <select id="goal-mode">
-            <optgroup label="Giảm cân (Cut)">
-              <option value="cut_mild">Giảm cân nhẹ (-300 kcal)</option>
-              <option value="cut_steady">Giảm cân đều (-500 kcal)</option>
-            </optgroup>
-            <optgroup label="Tăng cơ / Giữ cân">
-              <option value="recomp">Tăng cơ / Recomp (0 kcal)</option>
-              <option value="lean_bulk">Tăng cơ nạc (+250 kcal)</option>
-            </optgroup>
-            <optgroup label="Tăng cân (Bulk)">
-              <option value="steady_gain" selected>Tăng cân đều (+400 kcal)</option>
-              <option value="fast_gain">Tăng nhanh (+600 kcal)</option>
-            </optgroup>
-          </select>
-          <select id="protein-per-kg">
-            <option value="1.6">Protein 1.6g/kg</option>
-            <option value="1.8" selected>Protein 1.8g/kg</option>
-            <option value="2.0">Protein 2.0g/kg</option>
-            <option value="2.2">Protein 2.2g/kg</option>
-          </select>
-        </div>
-        <button type="button" id="calc-btn" class="btn-primary">Tính TDEE &amp; Mục tiêu</button>
-      </div>
-      <div class="kpi-grid">
-        <div class="kpi"><span>TDEE</span><strong id="tdee-val">0</strong></div>
-        <div class="kpi"><span>Mục tiêu</span><strong id="target-val">0</strong></div>
-        <div class="kpi"><span>Protein</span><strong id="pro-val">0g</strong></div>
-        <div class="kpi"><span>Ước tính/tuần</span><strong id="gain-val">0 kg</strong></div>
-      </div>
-    </section>
-
-    <!-- 2. Quét ảnh AI -->
-    <section class="card">
-      <h2>2. Chụp ảnh món ăn → Tự tính calo</h2>
-      <div class="key-row">
-        <input type="password" id="api-key" placeholder="Gemini API Key (lưu tạm ở trình duyệt)" />
-        <button type="button" id="save-key-btn" class="btn-secondary">Lưu key</button>
-      </div>
-      <div class="grid-2" style="margin-top:10px;">
-        <label class="file-btn">
-          Chụp ảnh / Chọn ảnh
-          <input type="file" id="photo-input" accept="image/*" hidden />
-        </label>
-        <button type="button" id="analyze-btn" class="btn-primary" disabled>Phân tích calo</button>
-      </div>
-      <div id="preview-wrap" class="preview-wrap" hidden>
-        <img id="preview-img" alt="Xem trước món ăn" />
-      </div>
-      <textarea id="portion-hint" rows="2" placeholder="Ghi chú khẩu phần (vd: 1 cơm, 1 trứng gà...)"></textarea>
-      <div id="ai-result" class="ai-result" hidden></div>
-    </section>
-
-    <!-- 3. Thêm món & Tiêu hao -->
-    <section class="card">
-      <h2>3. Thêm món thủ công &amp; Tiêu hao tập luyện</h2>
-      <div class="stack">
-        <div class="grid-2">
-          <input type="text" id="manual-name" placeholder="Tên món (vd: Phở bò, Trứng luộc)" />
-          <select id="manual-meal">
-            <option value="Sáng">Bữa sáng</option>
-            <option value="Trưa" selected>Bữa trưa</option>
-            <option value="Tối">Bữa tối</option>
-            <option value="Phụ">Bữa phụ</option>
-          </select>
-        </div>
-        <div class="grid-4">
-          <input type="number" id="manual-cal" placeholder="Kcal" />
-          <input type="number" id="manual-pro" placeholder="Đạm (g)" />
-          <input type="number" id="manual-carb" placeholder="Carb (g)" />
-          <input type="number" id="manual-fat" placeholder="Béo (g)" />
-        </div>
-        <button type="button" id="add-manual-btn" class="btn-secondary">Thêm vào nhật ký</button>
-      </div>
-
-      <div class="key-row" style="margin-top:12px;">
-        <input type="number" id="workout-input" placeholder="Calo tiêu hao thêm hôm nay (vd: 250)" />
-        <button type="button" id="save-workout-btn" class="btn-secondary">Cập nhật tiêu hao</button>
-      </div>
-    </section>
-
-    <!-- 4. Nhật ký ăn uống -->
-    <section class="card">
-      <div class="row-between">
-        <h2 style="margin:0;">4. Nhật ký ăn uống</h2>
-        <button type="button" id="clear-day-btn" class="btn-danger-outline">Xóa món ngày này</button>
-      </div>
-      <div id="meals-container" class="meals-container"></div>
-    </section>
+      <p id="auth-msg" class="note"></p>
+      <button type="button" id="guest-btn" class="btn-secondary" style="width:100%;margin-top:8px;">
+        Vào nhanh tài khoản khách (giữ dữ liệu cũ)
+      </button>
+    </div>
   </div>
 
-  <script src="script.js"></script>
+  <script src="auth.js"></script>
 </body>
 </html>
