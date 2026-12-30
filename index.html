@@ -1,35 +1,31 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tính Calo Ăn Uống</title>
-  <link rel="stylesheet" href="./style.css" />
-</head>
-<body>
-  <main class="box">
-    <h1>Tính Calo Hàng Ngày</h1>
+<button id="analyze-btn" type="button" disabled>Phân tích calo</button>
+      </div>
 
-    <section>
-      <h2>Mục tiêu TDEE</h2>
-      <input id="weight" type="number" placeholder="Cân nặng (kg)" />
-      <input id="height" type="number" placeholder="Chiều cao (cm)" />
-      <input id="age" type="number" placeholder="Tuổi" />
-      <select id="gender">
-        <option value="male">Nam</option>
-        <option value="female">Nữ</option>
-      </select>
-      <button id="calc-btn" type="button">Tính mục tiêu</button>
-      <p>Mục tiêu: <strong id="goal">0</strong> kcal</p>
+      <div class="preview-wrap" id="preview-wrap" hidden>
+        <img id="preview-img" alt="Ảnh món ăn" />
+        <textarea id="portion-hint" rows="2" placeholder="Ghi chú khẩu phần (VD: 1 tô lớn, thêm 2 trứng, ít cơm)..."></textarea>
+      </div>
+
+      <div id="ai-result" class="ai-result" hidden></div>
     </section>
 
-    <section>
-      <h2>Thêm món ăn</h2>
-      <input id="food" type="text" placeholder="Tên món" />
-      <input id="cal" type="number" placeholder="Calo (kcal)" />
-      <button id="add-btn" type="button">Thêm</button>
-      <ul id="list"></ul>
-      <p>Đã ăn: <strong id="total">0</strong> kcal</p>
+    <!-- 3. Nhật ký ăn uống hôm nay -->
+    <section class="card">
+      <div class="date-row">
+        <h2>3. Nhật ký hôm nay</h2>
+        <input id="date-picker" type="date" />
+      </div>
+
+      <div class="progress-wrap">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+      <div class="stats">
+        <span>Đã ăn: <strong id="total-cal">0</strong> kcal</span>
+        <span id="diff-text">Chưa đặt mục tiêu</span>
+      </div>
+
+      <ul id="food-list"></ul>
+      <button id="clear-day-btn" type="button" class="btn-secondary">Xóa món ngày này</button>
     </section>
   </main>
 
