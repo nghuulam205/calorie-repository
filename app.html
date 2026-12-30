@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
   <title>Calo AI &amp; Surplus</title>
-  <link rel="stylesheet" href="style.css?v=20261230" />
+  <link rel="stylesheet" href="style.css?v=20261230c" />
 </head>
 <body>
+  <div id="toast-wrap" class="toast-wrap" aria-live="polite"></div>
+
   <div class="container">
     <header class="app-header">
       <div>
@@ -18,7 +20,7 @@
     </header>
 
     <!-- 1. TDEE / Giảm cân / Tăng cơ / Tăng cân -->
-    <section class="card">
+    <section class="card" data-tab="profile">
       <h2>1. Tính mục tiêu (Giảm cân / Tăng cơ / Tăng cân)</h2>
       <div class="grid-2">
         <input type="number" id="weight" placeholder="Cân nặng (kg)" step="0.1" />
@@ -82,7 +84,7 @@
     </section>
 
     <!-- 2. Quét ảnh AI -->
-    <section class="card">
+    <section class="card" data-tab="add">
       <h2>2. Chụp ảnh món ăn → Tự tính calo</h2>
       <div class="key-row">
         <input type="password" id="api-key" placeholder="Gemini API Key (lưu riêng theo tài khoản)" />
@@ -106,7 +108,7 @@
     </section>
 
     <!-- 3. Nhập tay tự tính calo -->
-    <section class="card">
+    <section class="card" data-tab="add">
       <h2>3. Thêm món thủ công (tự tính calo)</h2>
       <div class="stack">
         <div class="grid-2">
@@ -118,9 +120,15 @@
             <option value="meat">Thịt / Cá / Hải sản / Đậu</option>
             <option value="veg">Rau / Trái cây / Sữa</option>
           </select>
-          <input type="text" id="manual-name" list="food-presets" placeholder="Tên món (vd: Cơm trắng, Trứng gà...)" />
+          <input type="text" id="manual-name" autocomplete="off" placeholder="Tên món (vd: Cơm trắng, Trứng gà...)" />
         </div>
-        <datalist id="food-presets"></datalist>
+
+        <div class="search-tabs" id="search-tabs">
+          <button type="button" class="chip-btn active" data-scope="all">Tất cả</button>
+          <button type="button" class="chip-btn" data-scope="recent">Gần đây</button>
+          <button type="button" class="chip-btn" data-scope="custom">Món của tôi</button>
+        </div>
+        <div id="food-search-results" class="search-results" hidden></div>
 
         <div class="grid-2">
           <input type="number" id="manual-grams" placeholder="Khối lượng / số phần (vd: 150 hoặc 2)" step="1" />
@@ -151,7 +159,7 @@
     </section>
 
     <!-- 4. Nhật ký hôm nay -->
-    <section class="card">
+    <section class="card" data-tab="today">
       <div class="row-between">
         <h2 style="margin:0;">4. Nhật ký hôm nay</h2>
         <input type="date" id="date-picker" class="date-input" />
@@ -202,13 +210,20 @@
     </section>
 
     <!-- 5. Lịch sử 7 ngày -->
-    <section class="card">
+    <section class="card" data-tab="progress">
       <h2>5. Biểu đồ 7 ngày gần nhất</h2>
       <div id="week-chart" class="week-chart"></div>
     </section>
   </div>
 
-  <script src="foods-vn.js?v=20261230"></script>
-  <script src="script.js?v=20261230"></script>
+  <nav class="bottom-nav" id="bottom-nav">
+    <button type="button" class="nav-btn active" data-target="today">Hôm nay</button>
+    <button type="button" class="nav-btn" data-target="add">Thêm món</button>
+    <button type="button" class="nav-btn" data-target="progress">Tiến độ</button>
+    <button type="button" class="nav-btn" data-target="profile">Hồ sơ</button>
+  </nav>
+
+  <script src="foods-vn.js?v=20261230c"></script>
+  <script src="script.js?v=20261230c"></script>
 </body>
 </html>
